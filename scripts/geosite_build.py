@@ -18,6 +18,10 @@ PRUNE_IN_ADS = [
 KEEP_CATEGORIES = [
     "category-ru", "ru-available-only-inside", "cn", "xiaomi",
     "yandex", "category-ads-all", "category-ip-geo-detect",
+    # Huawei/Honor vendor categories: kept so geosite:huawei / geosite:honor /
+    # geosite:huaweicloud can be referenced from luci bypassed_domain_rules
+    # whenever the user decides to route the vendor family to RU directly.
+    "huawei", "huaweicloud", "honor",
 ]
 # the ads group in upstream dat is named CATEGORY-ADS-ALL (uppercase); match case-insensitively
 TARGET_GROUP = "category-ads-all"
