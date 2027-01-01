@@ -6,8 +6,13 @@ import sys, hashlib
 
 PRUNE_IN_ADS = [
     "brightdata.com",  # Hermes scraping behind this router
+    # Honor/Huawei vendor family: upstream 2027-01-01 moved hicloud/dbankcdn/huawei into
+    # CATEGORY-ADS-ALL; suffix-prune unblocks the whole family (incl. future subdomains).
+    # Telemetry hosts (adx-dre, metrics-dra) come along - acceptable, same as a normal network.
+    "hicloud.com", "dbankcdn.com", "dbankcdn.cn",
+    "huawei.com", "hihonor.com", "hihonorcloud.com", "hihonorcdn.com",
     "grs.hicloud.com", "data.hicloud.com", "logservice.hicloud.com",
-    "logbak.hicloud.com", "cs02-pps-drcn.dbankcdn.com",  # Honor AppMarket bootstrap/CDN
+    "logbak.hicloud.com", "cs02-pps-drcn.dbankcdn.com",  # Honor AppMarket bootstrap/CDN (explicit)
 ]
 # canonical LOWERCASE names as referenced by the xray config (geosite:<name>)
 KEEP_CATEGORIES = [
