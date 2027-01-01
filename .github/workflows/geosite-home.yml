@@ -1,0 +1,49 @@
+name: geosite-home build
+on:
+  schedule:
+    - cron: "10 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download upstream geosite
+        run: |
+          curl -sSL -m 300 -o /tmp/upstream.dat https://raw.githubusercontent.com/runetfreedom/russia-blocked-geosite/release/geosite.dat
+          curl -sSL -m 60 -o /tmp/upstream.sha256 https://raw.githubusercontent.com/runetfreedom/russia-blocked-geosite/release/geosite.dat.sha256sum
+          echo "$(awk '{print $1}' /tmp/upstream.sha256)  /tmp/upstream.dat" | sha256sum -c -
+          test "$(wc -c < /tmp/upstream.dat)" -gt 1000000
+      - name: Build router geosite (prune + category strip)
+        run: |
+          mkdir -p build
+          python3 scripts/geosite_build.py /tmp/upstream.dat build/geosite.dat build/categories.txt
+      - name: Skip if unchanged
+        id: unchanged
+        run: |
+          OLD=$(curl -sSL -m 30 "https://raw.githubusercontent.com/${{ github.repository }}/geosite-home/geosite/geosite.dat.sha256sum" | awk '{print $1}') || OLD=""
+          NEW=$(sha256sum build/geosite.dat | awk '{print $1}')
+          echo "old=$OLD new=$NEW"
+          if [ "$OLD" = "$NEW" ]; then echo "same=true" >> "$GITHUB_OUTPUT"; else echo "same=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Commit artifacts to geosite-home
+        if: steps.unchanged.outputs.same != 'true'
+        run: |
+          git config user.name "geosite-bot"
+          git config user.email "actions@users.noreply.github.com"
+          if git rev-parse --verify origin/geosite-home >/dev/null 2>&1; then
+            git checkout -B geosite-home origin/geosite-home
+          else
+            git checkout -B geosite-home
+          fi
+          rm -rf geosite && mkdir -p geosite
+          cp build/geosite.dat build/categories.txt geosite/
+          (cd geosite && sha256sum geosite.dat > geosite.dat.sha256sum)
+          git add -A geosite
+          git commit -m "geosite-home: $(date -u +%Y-%m-%dT%H:%MZ) size=$(wc -c < build/geosite.dat) sha=$(sha256sum build/geosite.dat | cut -c1-12)"
+          git push origin geosite-home --force
+      - name: Summary
+        run: echo "size=$(wc -c < build/geosite.dat) bytes; categories=$(wc -l < build/categories.txt)" >> "$GITHUB_STEP_SUMMARY"
