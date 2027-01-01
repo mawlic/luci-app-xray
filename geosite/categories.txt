@@ -2,6 +2,9 @@ category-ads-all
 category-ip-geo-detect
 category-ru
 cn
+honor
+huawei
+huaweicloud
 ru-available-only-inside
 xiaomi
 yandex
